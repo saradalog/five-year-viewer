@@ -144,6 +144,8 @@ main{padding:10px 16px 40px;display:grid;gap:8px;max-width:var(--wide,760px);mar
 .eda-chk-big{border-color:var(--accent);color:var(--accent);font-weight:700;padding:10px 16px}
 .dnav{display:flex;gap:8px;justify-content:space-between;align-items:center}
 .dnav .sub{font-size:12px}
+.chip[hidden],.chips[hidden]{display:none}
+.pill.tag{border:1px solid var(--line);background:none}
 .chip .n{font-size:11px;opacity:.75;margin-left:3px}
 .bn-row{display:grid;gap:4px;padding:8px 0;border-bottom:1px dashed var(--line)}
 .bn-top{display:grid;grid-template-columns:minmax(0,1fr) auto 6.5em 2.2em;gap:6px;align-items:center}
@@ -228,6 +230,7 @@ body{overflow-x:hidden}
     </select>
   </div>
   <div class="chips" role="group" aria-label="絞り込み">
+    <button class="chip" type="button" data-f="tag" id="chipTag" aria-pressed="false" hidden>🏷 メモリー・AI<span class="n" id="n-tag"></span></button>
     <button class="chip" type="button" data-f="later" aria-pressed="false">あとで調べる<span class="n" id="n-later"></span></button>
     <button class="chip" type="button" data-f="eda" aria-pressed="false">えだまめ未チェック<span class="n" id="n-eda"></span></button>
     <button class="chip" type="button" data-f="edaSeen" aria-pressed="false">チェック済み<span class="n" id="n-edaSeen"></span></button>
@@ -247,6 +250,7 @@ body{overflow-x:hidden}
     <button class="chip" type="button" data-m="d" aria-pressed="false">Dだけ</button>
     <button class="chip" type="button" data-m="none" aria-pressed="false">未評価</button>
   </div>
+  <div class="chips" id="tagBar" role="group" aria-label="タグの中の絞り込み" style="margin-top:6px" hidden></div>
   <div class="meta"><span id="count">読み込み中…</span><span id="sync">評価はこの端末に保存</span></div>
 </header>
 <main id="list" aria-live="polite"></main>
@@ -389,6 +393,7 @@ function apply(){
     if(f.has('eda')&&!(edaDone(mkt+'_'+o.c)&&!edaSeen(mkt+'_'+o.c))) return false;
     if(f.has('eda10')&&!eda10(mkt+'_'+o.c)) return false;
     if(f.has('later')&&!later[mkt+'_'+o.c]) return false;
+    if(f.has('tag')&&!tagHit(o.c)) return false;
     if(f.has('edaSeen')&&!(edaDone(mkt+'_'+o.c)&&edaSeen(mkt+'_'+o.c))) return false;
     if(f.has('memo')&&!notes[mkt+'_'+o.c]&&!biz[mkt+'_'+o.c]&&!TB.geo.data[mkt+'_'+o.c]&&!TB.comp.data[mkt+'_'+o.c]) return false;
     const mk=marks[mkt+'_'+o.c];
@@ -399,7 +404,7 @@ function apply(){
   const by={mc:o=>-(o.mc??-1e18),rfv:o=>o.rfv??1e9,rfa:o=>o.rfa??1e9,g:o=>-(o.g??-1e9),opm:o=>-(o.opm??-1e9),ov:o=>-(o.ov??-1e9)}[st.sort];
   if(st.sort==='eda'||st.sort==='edag'){ const ord=edaOrder(); const gi={A:0,B:1,C:2,D:3};
     v=v.slice().sort((a,b)=>{ const ka=mkt+'_'+a.c, kb=mkt+'_'+b.c;
-      if(st.sort==='edag'){ const ga=eda[ka]?gi[eda[ka].g]??8:9, gb=eda[kb]?gi[eda[kb].g]??8:9; if(ga!==gb) return ga-gb }
+      if(st.sort==='edag'){ const ga=gi[edaG(ka)]??9, gb=gi[edaG(kb)]??9; if(ga!==gb) return ga-gb }
       return (ord[kb]??-1)-(ord[ka]??-1) }) }
   else if(by) v=v.slice().sort((a,b)=>by(a)-by(b));
   edaCount();
@@ -422,12 +427,13 @@ function cardHTML(o){
   const opm=(o.opm==null?'':`<span>営業利益率 ${fmt(o.opm,1)}%</span>`)+(o.ov==null?'':`<span>海外 ${fmt(o.ov,0)}%</span>`)+(o.ex&&o.ex.rs?'<span>📝調査</span>':'');
   const p1=o.rfv==null?'<span class="pill">理論 —</span>':`<span class="pill ${ratioClass(o.rfv)}">株価÷理論 <b>${fmt(o.rfv,2)}</b></span>`;
   const p2=o.rfa==null?'<span class="pill">適正 —</span>':`<span class="pill ${ratioClass(o.rfa)}">株価÷適正 <b>${fmt(o.rfa,2)}</b></span>`;
-  const ed=eda[k]; const p3=ed&&ed.g?`<span class="pill eda">えだまめ <b>${esc(ed.g)}</b>（参考）</span>`:'';
+  const ed=eda[k]; const p3=ed&&ed.g?`<span class="pill eda">えだまめ <b>${esc(ed.g)}</b>（参考）</span>`:tagG(k)?`<span class="pill eda">えだまめ一次 <b>${esc(tagG(k))}</b></span>`:'';
+  const p4=tagsOf(k).map(t=>`<span class="pill tag">🏷 ${esc(t.n)}</span>`).join('');
   return `<article class="card ${mk?'m-'+mk:''}" data-c="${o.c}">
     <button class="ctap" type="button" data-open="${o.c}">
       <span class="cname"><span class="code">${o.c}</span><span class="name">${nameHTML(o)}</span></span>
       <span class="cinfo">${o.s?`<span>${esc(o.s)}</span>`:''}<span>${esc(o.m)}</span><span>時価総額 ${fmtMoney(o.mc)} ${MK[mkt].mc}</span></span>
-      <span class="pills">${p1}${p2}${p3}</span>
+      <span class="pills">${p1}${p2}${p3}${p4}</span>
     </button>
     <div class="cright"><span class="price">${fmtPx(o.p)}<span class="sub"> ${MK[mkt].px}</span></span>${markBtns(o.c,mk)}</div>
     <div class="spark">${spark(o.f[0])}<span>売上5期</span>${g}${opm}</div>${edaLine(k)}${memoHTML(o.c)}
@@ -524,7 +530,22 @@ function edaOrder(){ // 分析日が新しい順。同じ日はシートの下�
   return o }
 // えだまめの10年後テストが「言える」（10年後も同じ商売で今以上に稼いでいると言える）会社
 function eda10(k){ if(ten[k]&&ten[k].r) return ten[k].r==='言える'; const r=eda[k]; return !!(r&&/10年後テスト[：:]\s*言える/.test(r.t||'')) }
-function edaCount(){ laterCount(); { const e=document.getElementById('n-eda10'); if(e){ const n=[...new Set([...Object.keys(eda),...Object.keys(ten)])].filter(k=>k.startsWith(mkt+'_')&&eda10(k)).length; e.textContent=n?n+'社':'' } } const ks=Object.keys(eda).filter(k=>k.startsWith(mkt+'_')&&edaDone(k)); const seen=ks.filter(edaSeen).length;
+// タグ：「えだまめ_10年後」タブの、キーが tag_jp_… で D列が「タグ」の行。C列＝タグ名、E列＝「コード=一次判定」を空白区切りで並べたもの
+let tagSel='';
+function tagList(m=mkt){ return Object.keys(ten).filter(k=>k.startsWith('tag_'+m+'_')&&ten[k].r==='タグ').sort().map(k=>({k,n:ten[k].n,g:Object.fromEntries(String(ten[k].y||'').trim().split(/\s+/).filter(Boolean).map(x=>{const p=x.split('=');return [p[0],p[1]||'']}))})) }
+function tagsOf(k){ const c=k.slice(3); return tagList(k.slice(0,2)).filter(t=>c in t.g) }
+function tagG(k){ const t=tagsOf(k)[0]; return t?t.g[k.slice(3)]:'' }
+function edaG(k){ return (eda[k]&&eda[k].g)||tagG(k) }
+function tagHit(c){ return tagList().some(t=>(!tagSel||t.k===tagSel)&&c in t.g) }
+function tagUI(){
+  const ts=tagList(), ch=document.getElementById('chipTag'), bar=document.getElementById('tagBar'); if(!ch||!bar) return;
+  ch.hidden=!ts.length; const on=st.f.has('tag')&&ts.length>0;
+  document.getElementById('n-tag').textContent=ts.length?new Set(ts.flatMap(t=>Object.keys(t.g))).size+'社':'';
+  bar.hidden=!on; if(!on) return;
+  bar.innerHTML=[{k:'',n:'ぜんぶ'}].concat(ts).map(t=>`<button class="chip" type="button" data-tag="${esc(t.k)}" aria-pressed="${t.k===tagSel}">${esc(t.n)}${t.g?`<span class="n">${Object.keys(t.g).length}社</span>`:''}</button>`).join('');
+}
+document.addEventListener('click',e=>{ const b=e.target.closest('[data-tag]'); if(b){ tagSel=b.dataset.tag; apply() } });
+function edaCount(){ laterCount(); tagUI(); { const e=document.getElementById('n-eda10'); if(e){ const n=[...new Set([...Object.keys(eda),...Object.keys(ten)])].filter(k=>k.startsWith(mkt+'_')&&eda10(k)).length; e.textContent=n?n+'社':'' } } const ks=Object.keys(eda).filter(k=>k.startsWith(mkt+'_')&&edaDone(k)); const seen=ks.filter(edaSeen).length;
   const a=document.getElementById('n-eda'), b=document.getElementById('n-edaSeen'); if(a) a.textContent=(ks.length-seen)?(ks.length-seen)+'社':''; if(b) b.textContent=seen?seen+'社':'' }
 const edaNum=v=>{ const n=Number(String(v??'').replace(/[,円]/g,'')); return v==null||v===''||isNaN(n)?null:n };
 function edaLine(k){ const r=eda[k]; if(!r||!r.g) return '';
@@ -873,7 +894,7 @@ async function syncMarks(){
     if(j.edaSeen){ const r={...j.edaSeen}; for(const [k,v] of Object.entries(pendSeen)){ if(v) r[k]=v; else delete r[k] } edaChk=r; seenOld=false; seenSave(); edaCount() }
     else seenOld=true;
     if(j.later){ const r={...j.later}; for(const [k,p] of Object.entries(pendLater)){ if(p.on) r[k]='1'; else delete r[k] } later=r; laterOld=false; laterSave(); laterCount(); if(st.f.has('later')) apply() } else laterOld=true;
-    if(j.ten&&JSON.stringify(j.ten)!==JSON.stringify(ten)){ ten=j.ten; tenSave(); edaRefresh(); if(st.f.has('eda10')) apply(); else edaCount() }
+    if(j.ten&&JSON.stringify(j.ten)!==JSON.stringify(ten)){ ten=j.ten; tenSave(); edaRefresh(); if(st.f.has('eda10')||st.f.has('tag')) apply(); else edaCount() }
     if(j.eda&&JSON.stringify(j.eda)!==JSON.stringify(eda)){ eda=j.eda; edaSave(); edaRefresh(); if(st.f.has('eda')||st.f.has('edaSeen')||st.f.has('eda10')||st.sort==='eda'||st.sort==='edag') apply(); else edaCount() }
     if(cur&&!document.querySelector('.tb :focus')) renderBizNotes(cur);
     notesSave(); DATA_notes_refresh();
@@ -945,7 +966,7 @@ document.addEventListener('click',e=>{
   const op=e.target.closest('[data-open]'); if(op){openDetail(op.dataset.open); return}
 });
 document.querySelectorAll('.seg button').forEach(b=>b.addEventListener('click',async()=>{
-  mkt=b.dataset.mkt; document.querySelectorAll('.seg button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));
+  mkt=b.dataset.mkt; if(st.f.delete('tag')){ tagSel=''; document.getElementById('chipTag').setAttribute('aria-pressed','false'); if(st.sort==='edag'){st.sort='code'; document.getElementById('sort').value='code'} } document.querySelectorAll('.seg button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));
   document.getElementById('count').textContent='読み込み中…'; document.getElementById('list').innerHTML='';
   try{ await load(mkt); apply(); window.scrollTo(0,0) }catch(e){ document.getElementById('count').textContent=errText(e) }
 }));
@@ -954,6 +975,7 @@ document.getElementById('sort').addEventListener('change',e=>{st.sort=e.target.v
 document.querySelectorAll('.chip').forEach(b=>b.addEventListener('click',()=>{
   if(b.dataset.f){const f=b.dataset.f; st.f.has(f)?st.f.delete(f):st.f.add(f); b.setAttribute('aria-pressed',String(st.f.has(f)))
     if(f==='eda'||f==='edaSeen'){ const other=f==='eda'?'edaSeen':'eda'; if(st.f.has(f)&&st.f.has(other)){ st.f.delete(other); document.querySelector(`.chip[data-f="${other}"]`).setAttribute('aria-pressed','false') } }
+    if(f==='tag'){ tagSel=''; const sel=document.getElementById('sort'); if(st.f.has('tag')&&st.sort==='code'){st.sort='edag'; sel.value='edag'} else if(!st.f.has('tag')&&st.sort==='edag'){st.sort='code'; sel.value='code'} }
     if(f==='eda'||f==='edaSeen'||f==='eda10'){ const sel=document.getElementById('sort'); const anyE=st.f.has('eda')||st.f.has('edaSeen')||st.f.has('eda10'); if(anyE&&st.sort==='code'){st.sort='eda'; sel.value='eda'} else if(!anyE&&(st.sort==='eda'||st.sort==='edag')){st.sort='code'; sel.value='code'} } }
   else{const m=b.dataset.m; st.m=st.m===m?null:m; document.querySelectorAll('.chip[data-m]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.m===st.m)))}
   apply();
