@@ -46,7 +46,7 @@ button{cursor:pointer}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .num{font-family:var(--font-num);font-variant-numeric:tabular-nums}
 
-header{position:sticky;top:0;z-index:5;background:var(--paper);border-bottom:1px solid var(--line);padding:12px 16px 10px;display:grid;gap:10px}
+header{background:var(--paper);border-bottom:1px solid var(--line);padding:12px 16px 10px;display:grid;gap:10px}
 .top{display:flex;align-items:center;justify-content:space-between;gap:8px}
 h1{font-size:17px;margin:0;font-weight:700;text-wrap:balance}
 .sub{font-size:12px;color:var(--muted)}
@@ -534,8 +534,18 @@ function bizPanel(o,money){
 function edaDone(k){ const r=eda[k]; return !!(r&&r.g&&/^照合/.test(r.q||'')&&/【えだまめ予想】/.test(r.t||'')&&(TB.biz.data[k]||TB.geo.data[k])) }
 // チェック（見た）はこの端末に保存。分析し直されたら（分析日か要点が変わったら）また一覧に出す
 let edaChk={}; try{edaChk=JSON.parse(localStorage.getItem('fyv-eda-seen')||'{}')}catch(e){}
-const edaSig=k=>{ const r=eda[k]||{}; return (r.d||'')+'|'+String(r.t||'').length };
-function edaSeen(k){ return !!edaChk[k] && edaChk[k]===edaSig(k) }
+// 目印＝分析日|要点の長さ|判定|結論の言葉（買う・待つ・見送るなど）。チェックが外れるのは、判定か結論の言葉が変わったときだけ（文の書き足し・同じ結論の分析し直しでは外れない）
+const edaVerd=k=>{ const r=eda[k]||{}; return (r.g||'')+'|'+String(r.c||'').split(/[（(。、]/)[0].trim().slice(0,20) };
+const edaSig=k=>{ const r=eda[k]||{}; return (r.d||'')+'|'+String(r.t||'').length+'|'+edaVerd(k) };
+// 前の形の目印（判定が入っていない）：2026/11/21 以降の分析を見たものはチェック済みとし、初めて読んだときの判定を端末に控えて、以後の変化を見る。11/20 の分析は作り直す前の別物なので未チェック
+let edaBase={}; try{edaBase=JSON.parse(localStorage.getItem('fyv-eda-base')||'{}')}catch(e){}
+function edaSeen(k){
+  const c=edaChk[k]; if(!c||!eda[k]) return false;
+  const p=c.split('|'); if(p.length>=4) return p[2]+'|'+p[3]===edaVerd(k);
+  const d=p[0].split('/').map(Number); if(d[0]*10000+d[1]*100+d[2]<20261121) return false;
+  const b=edaBase[k]; if(!b||b.s!==c){ edaBase[k]={s:c,v:edaVerd(k)}; try{localStorage.setItem('fyv-eda-base',JSON.stringify(edaBase))}catch(e){} return true }
+  return b.v===edaVerd(k);
+}
 // Apps Script が対応していれば「えだまめ_チェック」タブにも保存して、どの端末でも同じにする（送れなかった分は端末に残して次に送る）
 let later={}, pendLater={}, laterOld=false; try{later=JSON.parse(localStorage.getItem('fyv-later')||'{}');pendLater=JSON.parse(localStorage.getItem('fyv-pending-later')||'{}')}catch(e){}
 function laterSave(){ try{localStorage.setItem('fyv-later',JSON.stringify(later));localStorage.setItem('fyv-pending-later',JSON.stringify(pendLater))}catch(e){} }
