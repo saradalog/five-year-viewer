@@ -145,6 +145,16 @@ main{padding:10px 16px 40px;display:grid;gap:8px;max-width:var(--wide,760px);mar
 .dnav{display:flex;gap:8px;justify-content:space-between;align-items:center}
 .dnav .sub{font-size:12px}
 .chip[hidden],.chips[hidden]{display:none}
+/* えだまめ未チェック・チェック済み：専用の行に大きく2つ並べる（未チェック＝オレンジ、済み＝緑） */
+.chk2{--todo:#b45309;--todo-soft:#fdecd2;display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
+:root[data-theme="dark"] .chk2{--todo:#f3b04d;--todo-soft:#40300f}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .chk2{--todo:#f3b04d;--todo-soft:#40300f}}
+.chip.chk{min-width:0;white-space:normal;border-width:2px;border-radius:12px;padding:8px 6px;font-size:14px;font-weight:700;line-height:1.35;text-align:center}
+.chip.chk .n{display:block;margin:0;font-size:17px;opacity:1;min-height:1.35em}
+.chip.todo{border-color:var(--todo);background:var(--todo-soft);color:var(--todo)}
+.chip.todo[aria-pressed="true"]{border-color:var(--todo);background:var(--todo);color:var(--card)}
+.chip.done{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
+.chip.done[aria-pressed="true"]{background:var(--accent);color:var(--card)}
 .pill.tag{border:1px solid var(--line);background:none}
 .chip .n{font-size:11px;opacity:.75;margin-left:3px}
 .bn-row{display:grid;gap:4px;padding:8px 0;border-bottom:1px dashed var(--line)}
@@ -229,11 +239,13 @@ body{overflow-x:hidden}
       <option value="edag">えだまめの判定順（A→D）</option>
     </select>
   </div>
+  <div class="chk2" role="group" aria-label="えだまめの分析のチェック">
+    <button class="chip chk todo" type="button" data-f="eda" aria-pressed="false">えだまめ未チェック<span class="n" id="n-eda"></span></button>
+    <button class="chip chk done" type="button" data-f="edaSeen" aria-pressed="false">✓ チェック済み<span class="n" id="n-edaSeen"></span></button>
+  </div>
   <div class="chips" role="group" aria-label="絞り込み">
     <button class="chip" type="button" data-f="tag" id="chipTag" aria-pressed="false" hidden>🏷 メモリー・AI<span class="n" id="n-tag"></span></button>
     <button class="chip" type="button" data-f="later" aria-pressed="false">あとで調べる<span class="n" id="n-later"></span></button>
-    <button class="chip" type="button" data-f="eda" aria-pressed="false">えだまめ未チェック<span class="n" id="n-eda"></span></button>
-    <button class="chip" type="button" data-f="edaSeen" aria-pressed="false">チェック済み<span class="n" id="n-edaSeen"></span></button>
     <button class="chip" type="button" data-f="eda10" aria-pressed="false">10年後も稼げる<span class="n" id="n-eda10"></span></button>
     <button class="chip" type="button" data-f="cheapFv" aria-pressed="false">理論より安い</button>
     <button class="chip" type="button" data-f="cheapFa" aria-pressed="false">適正より安い</button>
