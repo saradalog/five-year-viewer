@@ -155,6 +155,13 @@ main{padding:10px 16px 40px;display:grid;gap:8px;max-width:var(--wide,760px);mar
 .chip.todo[aria-pressed="true"]{border-color:var(--todo);background:var(--todo);color:var(--card)}
 .chip.done{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
 .chip.done[aria-pressed="true"]{background:var(--accent);color:var(--card)}
+/* 自分の評価（A・B・C・D・未評価）：評価ボタンと同じ色で1行に並べる */
+.grd5{display:grid;grid-template-columns:repeat(4,1fr) 1.25fr;gap:6px;margin-bottom:8px}
+.chip.grd{--g:var(--muted);min-width:0;border:2px solid var(--g);border-radius:10px;padding:4px 2px;font-size:17px;font-weight:700;line-height:1.3;text-align:center;color:var(--g)}
+.chip.grd .n{display:block;margin:0;font-size:12px;opacity:1;min-height:1.3em}
+.chip.grd.a{--g:var(--mark-a)}.chip.grd.b{--g:var(--mark-b)}.chip.grd.c{--g:var(--mark-c)}.chip.grd.d{--g:var(--mark-d)}
+.chip.grd.none{font-size:13px;border-style:dashed}.chip.grd.none .n{margin-top:5px}
+.chip.grd[aria-pressed="true"]{background:var(--g);border-color:var(--g);color:var(--card)}
 .pill.tag{border:1px solid var(--line);background:none}
 .chip .n{font-size:11px;opacity:.75;margin-left:3px}
 .bn-row{display:grid;gap:4px;padding:8px 0;border-bottom:1px dashed var(--line)}
@@ -243,6 +250,13 @@ body{overflow-x:hidden}
     <button class="chip chk todo" type="button" data-f="eda" aria-pressed="false">えだまめ未チェック<span class="n" id="n-eda"></span></button>
     <button class="chip chk done" type="button" data-f="edaSeen" aria-pressed="false">✓ チェック済み<span class="n" id="n-edaSeen"></span></button>
   </div>
+  <div class="grd5" role="group" aria-label="自分の評価で絞り込み">
+    <button class="chip grd a" type="button" data-m="a" aria-pressed="false" aria-label="Aだけ">A<span class="n" id="n-m-a"></span></button>
+    <button class="chip grd b" type="button" data-m="b" aria-pressed="false" aria-label="Bだけ">B<span class="n" id="n-m-b"></span></button>
+    <button class="chip grd c" type="button" data-m="c" aria-pressed="false" aria-label="Cだけ">C<span class="n" id="n-m-c"></span></button>
+    <button class="chip grd d" type="button" data-m="d" aria-pressed="false" aria-label="Dだけ">D<span class="n" id="n-m-d"></span></button>
+    <button class="chip grd none" type="button" data-m="none" aria-pressed="false" aria-label="未評価だけ">未評価<span class="n" id="n-m-none"></span></button>
+  </div>
   <div class="chips" role="group" aria-label="絞り込み">
     <button class="chip" type="button" data-f="tag" id="chipTag" aria-pressed="false" hidden>🏷 メモリー・AI<span class="n" id="n-tag"></span></button>
     <button class="chip" type="button" data-f="later" aria-pressed="false">あとで調べる<span class="n" id="n-later"></span></button>
@@ -256,11 +270,6 @@ body{overflow-x:hidden}
     <button class="chip" type="button" data-f="ov30" aria-pressed="false">海外比率30%+</button>
     <button class="chip" type="button" data-f="rs" aria-pressed="false">調査済み</button>
     <button class="chip" type="button" data-f="memo" aria-pressed="false">メモあり</button>
-    <button class="chip" type="button" data-m="a" aria-pressed="false">Aだけ</button>
-    <button class="chip" type="button" data-m="b" aria-pressed="false">Bだけ</button>
-    <button class="chip" type="button" data-m="c" aria-pressed="false">Cだけ</button>
-    <button class="chip" type="button" data-m="d" aria-pressed="false">Dだけ</button>
-    <button class="chip" type="button" data-m="none" aria-pressed="false">未評価</button>
   </div>
   <div class="chips" id="tagBar" role="group" aria-label="タグの中の絞り込み" style="margin-top:6px" hidden></div>
   <div class="meta"><span id="count">読み込み中…</span><span id="sync">評価はこの端末に保存</span></div>
@@ -557,7 +566,9 @@ function tagUI(){
   bar.innerHTML=[{k:'',n:'ぜんぶ'}].concat(ts).map(t=>`<button class="chip" type="button" data-tag="${esc(t.k)}" aria-pressed="${t.k===tagSel}">${esc(t.n)}${t.g?`<span class="n">${Object.keys(t.g).length}社</span>`:''}</button>`).join('');
 }
 document.addEventListener('click',e=>{ const b=e.target.closest('[data-tag]'); if(b){ tagSel=b.dataset.tag; apply() } });
-function edaCount(){ laterCount(); tagUI(); { const e=document.getElementById('n-eda10'); if(e){ const n=[...new Set([...Object.keys(eda),...Object.keys(ten)])].filter(k=>k.startsWith(mkt+'_')&&eda10(k)).length; e.textContent=n?n+'社':'' } } const ks=Object.keys(eda).filter(k=>k.startsWith(mkt+'_')&&edaDone(k)); const seen=ks.filter(edaSeen).length;
+// 自分の評価ごとの社数（今の国の一覧にある会社だけ数える）
+function markCount(){ const n={a:0,b:0,c:0,d:0,none:0}, d=DATA[mkt]||[]; for(const o of d){ const g=marks[mkt+'_'+o.c]||'none'; if(g in n) n[g]++ } for(const g in n){ const e=document.getElementById('n-m-'+g); if(e) e.textContent=d.length?n[g].toLocaleString()+'社':'' } }
+function edaCount(){ laterCount(); markCount(); tagUI(); { const e=document.getElementById('n-eda10'); if(e){ const n=[...new Set([...Object.keys(eda),...Object.keys(ten)])].filter(k=>k.startsWith(mkt+'_')&&eda10(k)).length; e.textContent=n?n+'社':'' } } const ks=Object.keys(eda).filter(k=>k.startsWith(mkt+'_')&&edaDone(k)); const seen=ks.filter(edaSeen).length;
   const a=document.getElementById('n-eda'), b=document.getElementById('n-edaSeen'); if(a) a.textContent=(ks.length-seen)?(ks.length-seen)+'社':''; if(b) b.textContent=seen?seen+'社':'' }
 const edaNum=v=>{ const n=Number(String(v??'').replace(/[,円]/g,'')); return v==null||v===''||isNaN(n)?null:n };
 function edaLine(k){ const r=eda[k]; if(!r||!r.g) return '';
@@ -916,6 +927,7 @@ async function syncMarks(){
   }catch(e){ setSync(e.code==='nocfg'?'評価はこの端末に保存（設定でつなぐと同期）':'評価はこの端末に保存（同期できませんでした）') }
 }
 function refreshMark(c){
+  markCount();
   const mk=marks[mkt+'_'+c]||'';
   document.querySelectorAll(`[data-code="${CSS.escape(c)}"]`).forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mark===mk)));
   document.querySelectorAll(`[data-later="${CSS.escape(c)}"]`).forEach(b=>b.setAttribute('aria-pressed',String(!!later[mkt+'_'+c])));
