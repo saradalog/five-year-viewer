@@ -787,7 +787,14 @@ let notes={}; try{notes=JSON.parse(localStorage.getItem('fyv-notes')||'{}')}catc
 let pendNotes={}; try{pendNotes=JSON.parse(localStorage.getItem('fyv-pending-notes')||'{}')}catch(e){}
 let noteOld=false;
 let eda={}; try{eda=JSON.parse(localStorage.getItem('fyv-eda')||'{}')}catch(e){}  // えだまめの分析（参考）。key -> {g,c,fv,buy,px,t,d,s,m,n}
-function edaSave(){try{localStorage.setItem('fyv-eda',JSON.stringify(eda))}catch(e){}}
+// 分析の文章は量が多く localStorage（約500万文字）に入りきらないので、IndexedDB に保存する。前の保存分は移したら消す
+let edaFresh=false;
+function edaSave(){ edaFresh=true; idb.set('eda',eda).then(()=>idb.get('eda')).then(v=>{ if(v) try{localStorage.removeItem('fyv-eda')}catch(e){} }) }
+idb.get('eda').then(v=>{
+  if(edaFresh) return;
+  if(v&&Object.keys(v).length){ eda=v; edaRefresh(); if(DATA[mkt]) apply(); else edaCount() }
+  else if(Object.keys(eda).length) edaSave();
+}).catch(()=>{});
 let ten={}; try{ten=JSON.parse(localStorage.getItem('fyv-ten')||'{}')}catch(e){}  // えだまめの10年後テスト。key -> {n:日本語の銘柄名, r:言える/怪しい/言えない, y:理由, d:判定日, w:どこで判定}
 function tenSave(){try{localStorage.setItem('fyv-ten',JSON.stringify(ten))}catch(e){}}
 // 米国・香港の日本語の銘柄名（えだまめが付けたもの。無ければ空）
