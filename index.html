@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>全銘柄5年ビューア</title>
+<title>四季報(えだまめ)</title>
 <meta name="theme-color" content="#0f6b5c">
 <meta name="robots" content="noindex,nofollow">
 <link rel="manifest" href="manifest.webmanifest">
@@ -222,7 +222,7 @@ body{overflow-x:hidden}
 <header>
   <div class="top">
     <div>
-      <h1>全銘柄5年ビューア</h1>
+      <h1>四季報(えだまめ)</h1>
       <div class="sub" id="asof">直近5期の決算・株価・理論株価</div>
     </div>
     <span class="row" style="gap:14px"><button class="linkbtn" id="copyO" type="button">評価をコピー</button><button class="linkbtn" id="openCfg" type="button">設定</button></span>
@@ -357,7 +357,7 @@ function errText(e){
   if(c==='bad_response') return 'Apps Scriptから想定外の応答が返りました。URLがウェブアプリのURL（…/exec）か確認してください。';
   if(c==='unauthorized') return '合言葉が一致しません。「設定」で入れ直してください。';
   if(c==='timeout') return 'Apps Scriptからの応答が2分ありませんでした。少し待ってから「データを読み込み直す」を押してください。';
-  if(c==='no_data') return 'ドライブにデータのファイルが見つかりません。Claudeに「5年ビューアを最新にして」と頼んでください。';
+  if(c==='no_data') return 'ドライブにデータのファイルが見つかりません。Claudeに「四季報(えだまめ)を最新にして」と頼んでください。';
   return 'Apps Script側でエラーになりました：'+((e&&e.message)||'');
 }
 // 端末内の保存（IndexedDB）。オフラインでも前回のデータで見られる

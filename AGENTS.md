@@ -1,4 +1,4 @@
-# AGENTS.md — saradalog/five-year-viewer（全銘柄5年ビューア）
+# AGENTS.md — saradalog/five-year-viewer（四季報(えだまめ)（旧名：全銘柄5年ビューア））
 
 > 複数リポジトリをまたぐ現在の全体仕様は、非公開 `saradalog/analysis/PROJECT_HANDOFF.md` が正本です。アクセスできる場合は最初に読んでください。
 
