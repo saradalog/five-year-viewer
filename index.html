@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>四季報(えだまめ)</title>
+<title>四季報(モカ)</title>
 <meta name="theme-color" content="#0f6b5c">
 <meta name="robots" content="noindex,nofollow">
 <link rel="manifest" href="manifest.webmanifest">
@@ -145,7 +145,7 @@ main{padding:10px 16px 40px;display:grid;gap:8px;max-width:var(--wide,760px);mar
 .dnav{display:flex;gap:8px;justify-content:space-between;align-items:center}
 .dnav .sub{font-size:12px}
 .chip[hidden],.chips[hidden]{display:none}
-/* えだまめ未チェック・チェック済み：専用の行に大きく2つ並べる（未チェック＝オレンジ、済み＝緑） */
+/* モカ未チェック・チェック済み：専用の行に大きく2つ並べる（未チェック＝オレンジ、済み＝緑） */
 .chk2{--todo:#b45309;--todo-soft:#fdecd2;display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
 :root[data-theme="dark"] .chk2{--todo:#f3b04d;--todo-soft:#40300f}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .chk2{--todo:#f3b04d;--todo-soft:#40300f}}
@@ -222,7 +222,7 @@ body{overflow-x:hidden}
 <header>
   <div class="top">
     <div>
-      <h1>四季報(えだまめ)</h1>
+      <h1>四季報(モカ)</h1>
       <div class="sub" id="asof">直近5期の決算・株価・理論株価</div>
     </div>
     <span class="row" style="gap:14px"><button class="linkbtn" id="copyO" type="button">評価をコピー</button><button class="linkbtn" id="openCfg" type="button">設定</button></span>
@@ -242,12 +242,12 @@ body{overflow-x:hidden}
       <option value="g">売上の伸びが高い順</option>
       <option value="opm">営業利益率が高い順</option>
       <option value="ov">海外比率が高い順</option>
-      <option value="eda">えだまめの分析が新しい順</option>
-      <option value="edag">えだまめの判定順（A→D）</option>
+      <option value="eda">モカの分析が新しい順</option>
+      <option value="edag">モカの判定順（A→D）</option>
     </select>
   </div>
-  <div class="chk2" role="group" aria-label="えだまめの分析のチェック">
-    <button class="chip chk todo" type="button" data-f="eda" aria-pressed="false">えだまめ未チェック<span class="n" id="n-eda"></span></button>
+  <div class="chk2" role="group" aria-label="モカの分析のチェック">
+    <button class="chip chk todo" type="button" data-f="eda" aria-pressed="false">モカ未チェック<span class="n" id="n-eda"></span></button>
     <button class="chip chk done" type="button" data-f="edaSeen" aria-pressed="false">✓ チェック済み<span class="n" id="n-edaSeen"></span></button>
   </div>
   <div class="grd5" role="group" aria-label="自分の評価で絞り込み">
@@ -357,7 +357,7 @@ function errText(e){
   if(c==='bad_response') return 'Apps Scriptから想定外の応答が返りました。URLがウェブアプリのURL（…/exec）か確認してください。';
   if(c==='unauthorized') return '合言葉が一致しません。「設定」で入れ直してください。';
   if(c==='timeout') return 'Apps Scriptからの応答が2分ありませんでした。少し待ってから「データを読み込み直す」を押してください。';
-  if(c==='no_data') return 'ドライブにデータのファイルが見つかりません。Claudeに「四季報(えだまめ)を最新にして」と頼んでください。';
+  if(c==='no_data') return 'ドライブにデータのファイルが見つかりません。Claudeに「四季報(モカ)を最新にして」と頼んでください。';
   return 'Apps Script側でエラーになりました：'+((e&&e.message)||'');
 }
 // 端末内の保存（IndexedDB）。オフラインでも前回のデータで見られる
@@ -448,7 +448,7 @@ function cardHTML(o){
   const opm=(o.opm==null?'':`<span>営業利益率 ${fmt(o.opm,1)}%</span>`)+(o.ov==null?'':`<span>海外 ${fmt(o.ov,0)}%</span>`)+(o.ex&&o.ex.rs?'<span>📝調査</span>':'');
   const p1=o.rfv==null?'<span class="pill">理論 —</span>':`<span class="pill ${ratioClass(o.rfv)}">株価÷理論 <b>${fmt(o.rfv,2)}</b></span>`;
   const p2=o.rfa==null?'<span class="pill">適正 —</span>':`<span class="pill ${ratioClass(o.rfa)}">株価÷適正 <b>${fmt(o.rfa,2)}</b></span>`;
-  const ed=eda[k]; const p3=ed&&ed.g?`<span class="pill eda">えだまめ <b>${esc(ed.g)}</b>（参考）</span>`:tagG(k)?`<span class="pill eda">えだまめ一次 <b>${esc(tagG(k))}</b></span>`:'';
+  const ed=eda[k]; const p3=ed&&ed.g?`<span class="pill eda">モカ <b>${esc(ed.g)}</b>（参考）</span>`:tagG(k)?`<span class="pill eda">モカ一次 <b>${esc(tagG(k))}</b></span>`:'';
   const p4=tagsOf(k).map(t=>`<span class="pill tag">🏷 ${esc(t.n)}</span>`).join('');
   return `<article class="card ${mk?'m-'+mk:''}" data-c="${o.c}">
     <button class="ctap" type="button" data-open="${o.c}">
@@ -559,7 +559,7 @@ function edaOrder(){ // 分析日が新しい順。同じ日はシートの下�
   const ks=Object.keys(eda); const o={};
   ks.map((k,i)=>[k,String(eda[k].d||'').replace(/\D/g,''),i]).sort((x,y)=>x[1]===y[1]?x[2]-y[2]:(x[1]<y[1]?-1:1)).forEach((x,i)=>o[x[0]]=i);
   return o }
-// えだまめの10年後テストが「言える」（10年後も同じ商売で今以上に稼いでいると言える）会社
+// モカの10年後テストが「言える」（10年後も同じ商売で今以上に稼いでいると言える）会社
 function eda10(k){ if(ten[k]&&ten[k].r) return ten[k].r==='言える'; const r=eda[k]; return !!(r&&/10年後テスト[：:]\s*言える/.test(r.t||'')) }
 // タグ：「えだまめ_10年後」タブの、キーが tag_jp_… で D列が「タグ」の行。C列＝タグ名、E列＝「コード=一次判定」を空白区切りで並べたもの
 let tagSel='';
@@ -581,10 +581,13 @@ function markCount(){ const n={a:0,b:0,c:0,d:0,none:0}, d=DATA[mkt]||[]; for(con
 function edaCount(){ laterCount(); markCount(); tagUI(); { const e=document.getElementById('n-eda10'); if(e){ const n=[...new Set([...Object.keys(eda),...Object.keys(ten)])].filter(k=>k.startsWith(mkt+'_')&&eda10(k)).length; e.textContent=n?n+'社':'' } } const ks=Object.keys(eda).filter(k=>k.startsWith(mkt+'_')&&edaDone(k)); const seen=ks.filter(edaSeen).length;
   const a=document.getElementById('n-eda'), b=document.getElementById('n-edaSeen'); if(a) a.textContent=(ks.length-seen)?(ks.length-seen)+'社':''; if(b) b.textContent=seen?seen+'社':'' }
 const edaNum=v=>{ const n=Number(String(v??'').replace(/[,円]/g,'')); return v==null||v===''||isNaN(n)?null:n };
-function edaLine(k){ const r=eda[k]; if(!r||!r.g) return '';
+// 相棒の名前は「モカ」（2027-01-01 に「えだまめ」から変更）。スプレッドシートのタブ名と分析の文章は「えだまめ」のままなので、画面に出すときに置きかえる
+const moka=h=>String(h).replace(/えだまめ/g,'モカ');
+const edaLine=k=>moka(edaLine0(k)), edaPanel=o=>moka(edaPanel0(o));
+function edaLine0(k){ const r=eda[k]; if(!r||!r.g) return '';
   const px=edaNum(r.px), buy=edaNum(r.buy); const gap=px&&buy?Math.round((px/buy-1)*100):null;
   const btn=edaDone(k)?`<button class="eda-chk" type="button" data-edachk="${esc(k)}" aria-pressed="${edaSeen(k)}">${edaSeen(k)?'✓ チェック済み':'見たらチェック'}</button>`:'';
-  return `<div class="eda-line"><b>えだまめ ${esc(r.g)}</b>${esc(r.c||'')}${gap!=null?`<span class="sub">（分析時の株価は買い目安の${gap>=0?'+':''}${gap}%）</span>`:''}${btn}</div>` }
+  return `<div class="eda-line"><b>モカ ${esc(r.g)}</b>${esc(r.c||'')}${gap!=null?`<span class="sub">（分析時の株価は買い目安の${gap>=0?'+':''}${gap}%）</span>`:''}${btn}</div>` }
 // 【見出し】ごとに分け、さらに「ラベル：」ごとの行・○×の一覧・判定の札にして読みやすくする
 const EDA_VERDICT={'競争優位性':['あり','弱い','なし'],'参入障壁':['高い','中','低い'],'高付加価値化':['できている','途上','できていない']};
 const EDA_GOOD=new Set(['あり','高い','できている','言える','良い','満たす']), EDA_BAD=new Set(['なし','低い','できていない','言えない','悪い','満たさない']);
@@ -687,14 +690,14 @@ function edaKasegi(t){
   const k=parts[i].trim().replace(/^【稼ぎ方】\s*/,''); parts.splice(i,1);
   return {k, rest:parts.join('\n')};
 }
-function edaPanel(o){
+function edaPanel0(o){
   const k0=mkt+'_'+o.c, r=eda[k0], tn=ten[k0];
   const tenBox=tn&&tn.r?`<div class="eda-sec"><b>10年後テスト（${esc(tn.w||'一次判定')}）</b><p><b>${esc(tn.r)}</b>　${esc(tn.y||'')}</p>${tn.d?`<p class="note">判定日 ${esc(tn.d)}</p>`:''}</div>`:'';
-  if(!r) return tenBox?`<div class="panel eda-panel"><h3>えだまめの10年後テスト（参考）</h3>${tenBox}${tn.r==='言える'?'<p class="note">「言える」なので、このあと詳しい分析をします。</p>':'<p class="note">「言える」ではないので、詳しい分析はしません。</p>'}</div>`:'';
+  if(!r) return tenBox?`<div class="panel eda-panel"><h3>モカの10年後テスト（参考）</h3>${tenBox}${tn.r==='言える'?'<p class="note">「言える」なので、このあと詳しい分析をします。</p>':'<p class="note">「言える」ではないので、詳しい分析はしません。</p>'}</div>`:'';
   const px=v=>{ const n=edaNum(v); return n==null?'—':fmt(n,mkt==='jp'?0:2)+MK[mkt].px };
   const gc={A:'ga',B:'',C:'gc',D:'gd'}[r.g]||'';
   const ks=edaKasegi(r.t);
-  return `<div class="panel eda-panel"><h3>えだまめの分析（参考）</h3>
+  return `<div class="panel eda-panel"><h3>モカの分析（参考）</h3>
     ${ks.k?`<div class="eda-kasegi"><b>どうやって稼いでいるか</b>${edaBody('稼ぎ方',ks.k)}</div>`:''}
     <div class="eda-top"><span class="eda-g ${gc}">${esc(r.g||'—')}</span>${r.c?`<span><b>${esc(r.c)}</b></span>`:''}</div>
     <div class="cinfo"><span>適正株価 ${px(r.fv)}</span><span>買い目安 ${px(r.buy)}</span><span>分析時の株価 ${px(r.px)}</span></div>
@@ -786,7 +789,7 @@ let pending={}; try{pending=JSON.parse(localStorage.getItem('fyv-pending')||'{}'
 let notes={}; try{notes=JSON.parse(localStorage.getItem('fyv-notes')||'{}')}catch(e){}
 let pendNotes={}; try{pendNotes=JSON.parse(localStorage.getItem('fyv-pending-notes')||'{}')}catch(e){}
 let noteOld=false;
-let eda={}; try{eda=JSON.parse(localStorage.getItem('fyv-eda')||'{}')}catch(e){}  // えだまめの分析（参考）。key -> {g,c,fv,buy,px,t,d,s,m,n}
+let eda={}; try{eda=JSON.parse(localStorage.getItem('fyv-eda')||'{}')}catch(e){}  // モカの分析（参考）。key -> {g,c,fv,buy,px,t,d,s,m,n}
 // 分析の文章は量が多く localStorage（約500万文字）に入りきらないので、IndexedDB に保存する。前の保存分は移したら消す
 let edaFresh=false;
 function edaSave(){ edaFresh=true; idb.set('eda',eda).then(()=>idb.get('eda')).then(v=>{ if(v) try{localStorage.removeItem('fyv-eda')}catch(e){} }) }
@@ -795,9 +798,9 @@ idb.get('eda').then(v=>{
   if(v&&Object.keys(v).length){ eda=v; edaRefresh(); if(DATA[mkt]) apply(); else edaCount() }
   else if(Object.keys(eda).length) edaSave();
 }).catch(()=>{});
-let ten={}; try{ten=JSON.parse(localStorage.getItem('fyv-ten')||'{}')}catch(e){}  // えだまめの10年後テスト。key -> {n:日本語の銘柄名, r:言える/怪しい/言えない, y:理由, d:判定日, w:どこで判定}
+let ten={}; try{ten=JSON.parse(localStorage.getItem('fyv-ten')||'{}')}catch(e){}  // モカの10年後テスト。key -> {n:日本語の銘柄名, r:言える/怪しい/言えない, y:理由, d:判定日, w:どこで判定}
 function tenSave(){try{localStorage.setItem('fyv-ten',JSON.stringify(ten))}catch(e){}}
-// 米国・香港の日本語の銘柄名（えだまめが付けたもの。無ければ空）
+// 米国・香港の日本語の銘柄名（モカが付けたもの。無ければ空）
 function jpName(o){ if(mkt==='jp') return ''; const k=mkt+'_'+o.c; const v=(eda[k]&&eda[k].nm)||(ten[k]&&ten[k].n)||''; return /[\u3040-\u30ff\u4e00-\u9fff]/.test(v)&&v!==o.n?v:'' }
 function nameHTML(o){ const j=jpName(o); return j?`${esc(j)}<span class="en">${esc(o.n)}</span>`:esc(o.n) }
 // 表のメモ（事業ごと・販売国ごと）。1行＝名前・数字・メモ。スプレッドシートには1行ずつ「名前 | 数字 | メモ」で保存
