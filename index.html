@@ -693,7 +693,7 @@ function edaKasegi(t){
 function edaPanel0(o){
   const k0=mkt+'_'+o.c, r=eda[k0], tn=ten[k0];
   const tenBox=tn&&tn.r?`<div class="eda-sec"><b>10年後テスト（${esc(tn.w||'一次判定')}）</b><p><b>${esc(tn.r)}</b>　${esc(tn.y||'')}</p>${tn.d?`<p class="note">判定日 ${esc(tn.d)}</p>`:''}</div>`:'';
-  if(!r) return tenBox?`<div class="panel eda-panel"><h3>モカの10年後テスト（参考）</h3>${tenBox}${tn.r==='言える'?'<p class="note">「言える」なので、このあと詳しい分析をします。</p>':'<p class="note">「言える」ではないので、詳しい分析はしません。</p>'}</div>`:'';
+  if(!r) return tenBox?`<div class="panel eda-panel"><h3>モカの10年後テスト（参考）</h3>${tenBox}${tn.r==='言える'?'<p class="note">詳しい分析はまだありません。このあと順番に調べます。</p>':'<p class="note">詳しい分析はまだありません。</p>'}</div>`:'';
   const px=v=>{ const n=edaNum(v); return n==null?'—':fmt(n,mkt==='jp'?0:2)+MK[mkt].px };
   const gc={A:'ga',B:'',C:'gc',D:'gd'}[r.g]||'';
   const ks=edaKasegi(r.t);
