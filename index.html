@@ -73,6 +73,10 @@ main{padding:10px 16px 40px;display:grid;gap:8px;max-width:var(--wide,760px);mar
 .name{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .eda-kasegi{background:var(--paper);border-radius:10px;padding:10px 12px;margin:4px 0 12px}
 .eda-kasegi>b{display:block;margin-bottom:4px}
+.good-t{color:var(--good)!important}.bad-t{color:var(--bad)!important}
+.eda-kasegi .eda-tb th,.eda-kasegi .eda-tb td{background:transparent}
+.eda-tb.drv .nt td{text-align:left;color:var(--muted);font-size:12px;padding-top:0}.eda-tb.drv tr:has(+.nt)>*{border-bottom:0}
+.guide-panel details{margin-top:8px}.guide-panel summary{cursor:pointer}
 .name .en,.dtitle h2 .en{font-weight:400;font-size:.78em;color:var(--muted);margin-left:.5em}
 .cinfo{font-size:12px;color:var(--muted);display:flex;gap:8px;flex-wrap:wrap}
 .pills{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
@@ -526,7 +530,7 @@ function bizPanel(o,money){
     [['主な商品・サービス',r.prod],['売上ドライバー',r.drv],['マーケットシェア',r.ms],['メモ',r.note]].forEach(([k,v])=>{ if(v) h+=`<div class="rs"><b>${k}</b><p>${esc(v)}</p></div>` });
     if(r.src&&r.src.length) h+='<p class="note">出典：'+r.src.map(u=>`<a href="${esc(u.url||u)}" target="_blank" rel="noopener">${esc(u.t||u.url||u)}</a>`).join('、')+'</p>';
     if(r.date) h+=`<p class="note">調査日 ${esc(r.date)}</p>`;
-  } else h+='<p class="note">売上ドライバー・マーケットシェアは、Aを付けた会社をClaudeに「調べて」と頼むとここに入ります。</p>';
+  } else h+='<p class="note">売上ドライバー・マーケットシェアは、上の「モカの分析」に入ります（分析が済んだ会社）。</p>';
   if(e.src) h+=`<p class="note">事業内容の出典：${esc(e.src)}</p>`;
   return h+'</div>';
 }
@@ -690,15 +694,40 @@ function edaKasegi(t){
   const k=parts[i].trim().replace(/^【稼ぎ方】\s*/,''); parts.splice(i,1);
   return {k, rest:parts.join('\n')};
 }
+// 要点から【売上ドライバー】を取り出す（稼ぎ方のすぐ下に表で出す）。1行＝「名前 | 前の期 | 今の期 | 前年比 | メモ」。| の無い行は説明文
+function edaDriver(t){
+  const parts=String(t||'').trim().split(/\n+(?=【[^】]{1,20}】)/); const i=parts.findIndex(x=>/^【売上ドライバー】/.test(x.trim()));
+  if(i<0) return {h:'',rest:t||''};
+  const ls=parts[i].trim().replace(/^【売上ドライバー】\s*/,'').split('\n').map(x=>x.trim()).filter(Boolean); parts.splice(i,1);
+  const rows=ls.filter(x=>x.includes('|')).map(x=>x.split('|').map(y=>y.trim())), txt=ls.filter(x=>!x.includes('|'));
+  const up=v=>/^[+＋]/.test(v)?'good-t':/^[−\-▲△]/.test(v)?'bad-t':'';
+  const h=(rows.length?'<table class="eda-tb drv"><tr><th></th><th>前の期</th><th>今の期</th><th>前年比</th></tr>'+rows.map(c=>`<tr><th>${esc(c[0]||'')}</th><td>${esc(c[1]||'—')}</td><td>${esc(c[2]||'—')}</td><td class="${up(c[3]||'')}">${esc(c[3]||'—')}</td></tr>${c[4]?`<tr class="nt"><td colspan="4">${esc(c.slice(4).join(' '))}</td></tr>`:''}`).join('')+'</table>':'')+txt.map(x=>`<p class="note">${esc(x)}</p>`).join('');
+  return {h, rest:parts.join('\n')};
+}
+// 会社予想と実績（日本だけ）。o.ex.gd = [期, 途中なら1, 売上の期初予想, 最後の予想, 実績, 営業利益の3つ, 純利益の3つ]（億円）
+function guidePanel(o){
+  const g=o.ex&&o.ex.gd; if(mkt!=='jp'||!g||!g.length) return '';
+  const pc=(a,x)=>a!=null&&x!=null&&a>0?(x/a-1)*100:null, sg=v=>v==null?'—':(v>0?'+':'')+fmt(v,1)+'%', cl=v=>v==null?'':v>=0?'good-t':'bad-t';
+  const one=(name,j,open)=>{
+    const rs=g.filter(r=>r[j]!=null&&r[j+2]!=null); if(!rs.length) return '';
+    const q=rs.filter(r=>!r[1]), ds=q.map(r=>pc(r[j],r[j+2])).filter(v=>v!=null).sort((a,b)=>a-b), n=ds.length;
+    const md=n?(n%2?ds[(n-1)/2]:(ds[n/2-1]+ds[n/2])/2):null, over=q.filter(r=>r[j+2]>=r[j]).length, near=ds.filter(v=>Math.abs(v)<=5).length;
+    const w=md==null||n<3?'':md>5?'控えめ（上回りがち）':md<-5?'強気（下回りがち）':'ほぼ予想どおり';
+    return `<details ${open?'open':''}><summary>${name}${w?`　<b>${w}</b>`:''}</summary>${q.length?`<p class="note">${q.length}年のうち、実績が期初の予想以上だった年は${over}年、ずれが±5%以内の年は${near}年。${md!=null?`ずれの真ん中は${sg(md)}。`:''}</p>`:''}
+      <table class="eda-tb"><tr><th>決算期</th><th>期初の予想</th><th>最後の予想</th><th>実績</th><th>ずれ</th></tr>${rs.slice().reverse().map(r=>{ const d=pc(r[j],r[j+2]); return `<tr><th>${esc(r[0].slice(2))}${r[1]?'※':''}</th><td>${fmtMoney(r[j])}</td><td>${fmtMoney(r[j+1])}</td><td>${fmtMoney(r[j+2])}</td><td class="${cl(d)}">${sg(d)}</td></tr>` }).join('')}</table></details>` };
+  const op=one('営業利益',5,true), np=one('純利益',8,!op);
+  return `<div class="panel guide-panel"><h3>会社予想と実績（億円）</h3>${one('売上高',2,true)}${op}${np}<p class="note">期初の予想＝その期について会社が最初に出した予想。プラスは実績が予想より上。${g.some(r=>r[1])?'※は期の途中で初めて予想が出た期で、上の年数には入れていません。':''}予想が赤字の年は、ずれを出していません。</p></div>`;
+}
 function edaPanel0(o){
   const k0=mkt+'_'+o.c, r=eda[k0], tn=ten[k0];
   const tenBox=tn&&tn.r?`<div class="eda-sec"><b>10年後テスト（${esc(tn.w||'一次判定')}）</b><p><b>${esc(tn.r)}</b>　${esc(tn.y||'')}</p>${tn.d?`<p class="note">判定日 ${esc(tn.d)}</p>`:''}</div>`:'';
   if(!r) return tenBox?`<div class="panel eda-panel"><h3>モカの10年後テスト（参考）</h3>${tenBox}${tn.r==='言える'?'<p class="note">詳しい分析はまだありません。このあと順番に調べます。</p>':'<p class="note">詳しい分析はまだありません。</p>'}</div>`:'';
   const px=v=>{ const n=edaNum(v); return n==null?'—':fmt(n,mkt==='jp'?0:2)+MK[mkt].px };
   const gc={A:'ga',B:'',C:'gc',D:'gd'}[r.g]||'';
-  const ks=edaKasegi(r.t);
+  const ks=edaKasegi(r.t), dv=edaDriver(ks.rest); ks.rest=dv.rest;
   return `<div class="panel eda-panel"><h3>モカの分析（参考）</h3>
     ${ks.k?`<div class="eda-kasegi"><b>どうやって稼いでいるか</b>${edaBody('稼ぎ方',ks.k)}</div>`:''}
+    ${dv.h?`<div class="eda-kasegi"><b>売上ドライバー（会社が出している数字）</b>${dv.h}</div>`:''}
     <div class="eda-top"><span class="eda-g ${gc}">${esc(r.g||'—')}</span>${r.c?`<span><b>${esc(r.c)}</b></span>`:''}</div>
     <div class="cinfo"><span>適正株価 ${px(r.fv)}</span><span>買い目安 ${px(r.buy)}</span><span>分析時の株価 ${px(r.px)}</span></div>
     ${(r.o||r.p||r.q)?`<div class="cinfo">${r.o?`<span>点数（定量） <b>${esc(r.o)}</b>/100</span>`:''}${r.p?`<span>定量判定 <b>${esc(r.p)}</b></span>`:''}${r.q?`<span>数字の照合 ${esc(r.q)}</span>`:''}</div>`:''}
@@ -734,6 +763,7 @@ function openDetail(c,push=true){
       <textarea id="memo" rows="4" placeholder="気づいたこと、監視に入れる理由、確かめたいことなど">${esc(notes[mkt+'_'+o.c]||'')}</textarea>
       <p class="note" id="memoSt"></p></div>
     ${edaPanel(o)}
+    ${guidePanel(o)}
     <div class="tiles">
       <div class="tile"><div class="k">時価総額</div><div class="v">${fmtMoney(o.mc)}</div><div class="s sub">${M.mc}</div></div>
       <div class="tile"><div class="k">売上の伸び（年平均）</div><div class="v">${o.g==null?'—':(o.g>=0?'+':'')+fmt(o.g,1)+'%'}</div><div class="s sub">営業利益率 ${o.opm==null?'—':fmt(o.opm,1)+'%'}</div></div>
